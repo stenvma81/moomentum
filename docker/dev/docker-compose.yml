@@ -1,0 +1,60 @@
+# moomentum/docker/dev/docker-compose.yml
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: moomentum_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: moomentum
+      POSTGRES_PASSWORD: moomentum_dev
+      POSTGRES_DB: moomentum
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - moomentum_net
+
+  server:
+    container_name: moomentum_server
+    build:
+      context: ../../apps/server
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ../../apps/server:/usr/src/app
+      - /usr/src/app/node_modules
+    environment:
+      DATABASE_URL: postgres://moomentum:moomentum_dev@db:5432/moomentum
+      NODE_ENV: development
+    depends_on:
+      - db
+    ports:
+      - "3001:3001"
+    networks:
+      - moomentum_net
+
+  frontend:
+    container_name: moomentum_frontend
+    build:
+      context: ../../apps/frontend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ../../apps/frontend:/usr/src/app
+      - /usr/src/app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      API_URL: http://localhost:3001
+    depends_on:
+      - server
+    networks:
+      - moomentum_net
+
+networks:
+  moomentum_net:
+
+volumes:
+  postgres_data:
